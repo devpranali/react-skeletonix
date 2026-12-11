@@ -117,6 +117,9 @@ const COVER = `
     outline: calc(100vmax + 2px) solid var(--skx-_base) !important;
     outline-offset: -100vmax !important;
     clip-path: inset(0) !important;
+    /* Checked radios/checkboxes: the outline leaves a pixel at the centre of
+       small controls; draw their mark in the skeleton colour too. */
+    accent-color: var(--skx-_base) !important;
     animation: var(--skx-_anim, none) !important;
     animation-delay: var(--skx-delay, 0s) !important;`;
 
@@ -267,6 +270,10 @@ ${rule('[data-skx="c"]', COVER)}
    drops a whole rule that contains a pseudo-element it does not know. */
 ${BAR_PSEUDOS.map((p) => rule([`[data-skx="c"]${p}`, `${FB}:is(progress, meter)${p}`], `
     visibility: hidden !important;`)).join('\n\n')}
+
+/* A textarea's resize grip is painted above its skeleton block. */
+${rule([`textarea[data-skx="b"]`, `textarea${FB}`], `
+    resize: none !important;`)}
 
 /* Loose text next to block-level children (set by JS with the CSS Custom
    Highlight API, no DOM changes). */

@@ -4,6 +4,8 @@
 
 ### Fixed
 - `<progress>` and `<meter>` are fully covered while loading: their native bar, drawn in pseudo-elements above the cover, no longer shows through.
+- A textarea's resize grip no longer shows on top of its skeleton block.
+- The mark of a checked radio or checkbox no longer shows as a dot in the middle of its cover.
 
 ## 2.1.0 (2026-09-30)
 

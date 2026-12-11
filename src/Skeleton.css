@@ -168,6 +168,9 @@ img:is(:not([src]), [src=""]):where(.skx-loading:not([data-skx-ready]), .skx-loa
     outline: calc(100vmax + 2px) solid var(--skx-_base) !important;
     outline-offset: -100vmax !important;
     clip-path: inset(0) !important;
+    /* Checked radios/checkboxes: the outline leaves a pixel at the centre of
+       small controls; draw their mark in the skeleton colour too. */
+    accent-color: var(--skx-_base) !important;
     animation: var(--skx-_anim, none) !important;
     animation-delay: var(--skx-delay, 0s) !important;
 }
@@ -215,6 +218,12 @@ img:is(:not([src]), [src=""]):where(.skx-loading:not([data-skx-ready]), .skx-loa
     visibility: hidden !important;
 }
 
+/* A textarea's resize grip is painted above its skeleton block. */
+textarea[data-skx="b"],
+textarea:where(.skx-loading:not([data-skx-ready]), .skx-loading:not([data-skx-ready]) *) {
+    resize: none !important;
+}
+
 /* Loose text next to block-level children (set by JS with the CSS Custom
    Highlight API, no DOM changes). */
 ::highlight(skx-text) {
@@ -254,6 +263,9 @@ img:is(:not([src]), [src=""]):where(.skx-loading:not([data-skx-ready]), .skx-loa
     outline: calc(100vmax + 2px) solid var(--skx-_base) !important;
     outline-offset: -100vmax !important;
     clip-path: inset(0) !important;
+    /* Checked radios/checkboxes: the outline leaves a pixel at the centre of
+       small controls; draw their mark in the skeleton colour too. */
+    accent-color: var(--skx-_base) !important;
     animation: var(--skx-_anim, none) !important;
     animation-delay: var(--skx-delay, 0s) !important;
 }
