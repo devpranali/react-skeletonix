@@ -192,8 +192,28 @@ ${rule(['.skx-wrapper', 'skx-keep', 'skx-ignore', 'skx-unite'], `
     --skx-_anim: skx-blink var(--skx-_duration) steps(1, end) infinite;
 }
 
+/* Visible surfaces with their own colours (data-skx-tint and --skx-tint-*
+   are set by JS from the surface background). The gradients are declared
+   again so they use the surface colours. */
+.skx-loading[data-skx-tint],
+.skx-loading [data-skx-tint] {
+    --skx-_base: var(--skx-tint-base);
+    --skx-_highlight: var(--skx-tint-highlight);
+}
+
+.skx-animate.skx-v-shimmer[data-skx-tint],
+.skx-animate.skx-v-shimmer [data-skx-tint] {
+    --skx-_image: linear-gradient(90deg, var(--skx-_base) 30%, var(--skx-_highlight) 50%, var(--skx-_base) 70%);
+}
+
+.skx-animate.skx-v-wave[data-skx-tint],
+.skx-animate.skx-v-wave [data-skx-tint] {
+    --skx-_image: linear-gradient(110deg, var(--skx-_base) 35%, var(--skx-_highlight) 50%, var(--skx-_base) 65%);
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .skx-loading {
+    .skx-loading,
+    .skx-loading [data-skx-tint] {
         --skx-_anim: none !important;
         --skx-_image: none !important;
     }
@@ -275,6 +295,37 @@ ${BAR_PSEUDOS.map((p) => rule([`[data-skx="c"]${p}`, `${FB}:is(progress, meter)$
 ${rule([`textarea[data-skx="b"]`, `textarea${FB}`], `
     resize: none !important;`)}
 
+/* Charts (large SVGs, data-skx="g"): every shape keeps its geometry, drawn
+   in the skeleton colour, and the chart pulses. gf = filled shape,
+   gs = stroked line, gb = both. */
+[data-skx="gf"],
+[data-skx="gs"],
+[data-skx="gb"] {
+    visibility: visible !important;
+}
+
+[data-skx="gf"],
+[data-skx="gb"] {
+    fill: var(--skx-_base) !important;
+}
+
+[data-skx="gs"],
+[data-skx="gb"] {
+    stroke: var(--skx-_base) !important;
+}
+
+.skx-animate:not(.skx-v-none)[data-skx="g"],
+.skx-animate:not(.skx-v-none) [data-skx="g"] {
+    animation: skx-pulse var(--skx-_duration) ease-in-out infinite;
+    animation-delay: var(--skx-delay, 0s);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-skx="g"] {
+        animation: none !important;
+    }
+}
+
 /* Loose text next to block-level children (set by JS with the CSS Custom
    Highlight API, no DOM changes). */
 ::highlight(skx-text) {
@@ -282,8 +333,9 @@ ${rule([`textarea[data-skx="b"]`, `textarea${FB}`], `
     color: transparent;
 }
 
-/* Children of a painted block (icons, checkboxes in labels...). */
-${rule('[data-skx] > *', `
+/* Children of a painted block (icons, checkboxes in labels...). Charts
+   (data-skx="g*") are not painted blocks: their shapes stay visible. */
+${rule('[data-skx]:not([data-skx^="g"]) > *', `
     visibility: hidden !important;`)}
 
 /* ---- 3. Fallback detection (server-rendered HTML before hydration) ---- */
