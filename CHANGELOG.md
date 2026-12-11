@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- `<progress>` and `<meter>` are fully covered while loading: their native bar, drawn in pseudo-elements above the cover, no longer shows through.
+
 ## 2.1.0 (2026-09-30)
 
 ### Added

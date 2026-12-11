@@ -172,6 +172,49 @@ img:is(:not([src]), [src=""]):where(.skx-loading:not([data-skx-ready]), .skx-loa
     animation-delay: var(--skx-delay, 0s) !important;
 }
 
+/* <progress> and <meter> paint their bar in pseudo-elements above that
+   outline: hide the bar. One rule per pseudo-element, because a browser
+   drops a whole rule that contains a pseudo-element it does not know. */
+[data-skx="c"]::-webkit-progress-bar,
+:where(.skx-loading:not([data-skx-ready]), .skx-loading:not([data-skx-ready]) *):is(progress, meter)::-webkit-progress-bar {
+    visibility: hidden !important;
+}
+
+[data-skx="c"]::-webkit-progress-value,
+:where(.skx-loading:not([data-skx-ready]), .skx-loading:not([data-skx-ready]) *):is(progress, meter)::-webkit-progress-value {
+    visibility: hidden !important;
+}
+
+[data-skx="c"]::-webkit-meter-bar,
+:where(.skx-loading:not([data-skx-ready]), .skx-loading:not([data-skx-ready]) *):is(progress, meter)::-webkit-meter-bar {
+    visibility: hidden !important;
+}
+
+[data-skx="c"]::-webkit-meter-optimum-value,
+:where(.skx-loading:not([data-skx-ready]), .skx-loading:not([data-skx-ready]) *):is(progress, meter)::-webkit-meter-optimum-value {
+    visibility: hidden !important;
+}
+
+[data-skx="c"]::-webkit-meter-suboptimum-value,
+:where(.skx-loading:not([data-skx-ready]), .skx-loading:not([data-skx-ready]) *):is(progress, meter)::-webkit-meter-suboptimum-value {
+    visibility: hidden !important;
+}
+
+[data-skx="c"]::-webkit-meter-even-less-good-value,
+:where(.skx-loading:not([data-skx-ready]), .skx-loading:not([data-skx-ready]) *):is(progress, meter)::-webkit-meter-even-less-good-value {
+    visibility: hidden !important;
+}
+
+[data-skx="c"]::-moz-progress-bar,
+:where(.skx-loading:not([data-skx-ready]), .skx-loading:not([data-skx-ready]) *):is(progress, meter)::-moz-progress-bar {
+    visibility: hidden !important;
+}
+
+[data-skx="c"]::-moz-meter-bar,
+:where(.skx-loading:not([data-skx-ready]), .skx-loading:not([data-skx-ready]) *):is(progress, meter)::-moz-meter-bar {
+    visibility: hidden !important;
+}
+
 /* Loose text next to block-level children (set by JS with the CSS Custom
    Highlight API, no DOM changes). */
 ::highlight(skx-text) {

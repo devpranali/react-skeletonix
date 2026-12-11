@@ -120,6 +120,13 @@ const COVER = `
     animation: var(--skx-_anim, none) !important;
     animation-delay: var(--skx-delay, 0s) !important;`;
 
+// Native bar parts of <progress> / <meter> (Chromium/WebKit and Firefox).
+const BAR_PSEUDOS = [
+    '::-webkit-progress-bar', '::-webkit-progress-value',
+    '::-webkit-meter-bar', '::-webkit-meter-optimum-value', '::-webkit-meter-suboptimum-value', '::-webkit-meter-even-less-good-value',
+    '::-moz-progress-bar', '::-moz-meter-bar',
+];
+
 const T = '[data-skx="t"]';
 // A transparent 1x1 GIF: replaces the missing/broken-image frame.
 const BLANK_IMAGE = 'url("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7")';
@@ -254,6 +261,12 @@ ${rule(`${F}::after`, `
 /* Canvas, frames and native controls draw over their background: cover
    them with an inset outline clipped to the box. */
 ${rule('[data-skx="c"]', COVER)}
+
+/* <progress> and <meter> paint their bar in pseudo-elements above that
+   outline: hide the bar. One rule per pseudo-element, because a browser
+   drops a whole rule that contains a pseudo-element it does not know. */
+${BAR_PSEUDOS.map((p) => rule([`[data-skx="c"]${p}`, `${FB}:is(progress, meter)${p}`], `
+    visibility: hidden !important;`)).join('\n\n')}
 
 /* Loose text next to block-level children (set by JS with the CSS Custom
    Highlight API, no DOM changes). */
