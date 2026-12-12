@@ -87,10 +87,27 @@ interface Classification {
     kinds: Map<Element, string>;
     /** Text nodes next to block-level children, drawn with a CSS highlight. */
     loose: Text[];
+    /** `dynamic` mode: static content, shown as it is (marked keep). */
+    statics: Element[];
+    /** `dynamic` mode: elements with static loose text (their own text stays visible). */
+    staticText: Element[];
 }
 
-function classifyRoot(root: Element, fill: boolean, result: Classification): void {
-    const { kinds: out, loose } = result;
+/*
+ * `dynamic` mode: only content that is still waiting for data becomes a
+ * skeleton. While loading, data bindings render empty (`{{ user?.name }}`,
+ * `{user?.name}`), so anything that already has real text is static UI:
+ * labels, legends, headings, button captions, icons and images with a
+ * source stay visible. Empty values, form fields, charts and media without
+ * a source are drawn as skeleton. `data-skeleton="dynamic"` marks content
+ * that is data even though it has text (placeholder text): it is always
+ * drawn as a skeleton.
+ */
+const MEANINGFUL = /[\p{L}\p{N}]/u;
+const hasMeaningfulText = (el: Element) => MEANINGFUL.test(el.textContent ?? '');
+
+function classifyRoot(root: Element, fill: boolean, dynamic: boolean, result: Classification): void {
+    const { kinds: out, loose, statics, staticText } = result;
     const hasKeep = !!root.querySelector(KEEP_SELECTOR);
     const keepInside = (el: Element) => hasKeep && !!el.querySelector(KEEP_SELECTOR);
     const isInline = (el: Element) => INLINE_TAGS.has(el.localName) || getComputedStyle(el).display.startsWith('inline');
@@ -108,9 +125,17 @@ function classifyRoot(root: Element, fill: boolean, result: Classification): voi
     // icon tile): checked against their size after the walk.
     const texts: Element[] = [];
 
+    const isDynamicData = (el: Element) => !dynamic || !!el.closest('[data-skeleton="dynamic"]');
+    // Static content in dynamic mode: returns true when `el` was kept.
+    const keptStatic = (el: Element, isStatic: boolean) => {
+        if (!isStatic || isDynamicData(el)) return false;
+        statics.push(el);
+        return true;
+    };
+
     const visit = (el: Element): void => {
         const marker = el.getAttribute(MARK_ATTR);
-        if (marker) {
+        if (marker && marker !== 'dynamic') {
             if (marker === 'block') out.set(el, 'b');
             else if (marker === 'line') out.set(el, 't');
             return; // keep / ignore / unite are handled by the stylesheet
@@ -138,6 +163,8 @@ function classifyRoot(root: Element, fill: boolean, result: Classification): voi
             // No source yet, or failed to load: an empty block, without the
             // browser's missing/broken-image frame.
             const empty = !img.getAttribute('src') || (img.complete && img.naturalWidth === 0);
+            // Dynamic mode: an image that already has a source (logo, icon) is static.
+            if (keptStatic(el, !empty)) return;
             out.set(el, empty ? 'i' : 'b');
             return;
         }
@@ -156,7 +183,12 @@ function classifyRoot(root: Element, fill: boolean, result: Classification): voi
             markChartShapes(el, out);
             return;
         }
-        if (BLOCK_TAGS.has(tag) || BLOCK_CLASSES.some((c) => cls.contains(c))) return painted('b');
+        const shape = BLOCK_CLASSES.some((c) => cls.contains(c));
+        // Dynamic mode: icons and buttons with a caption or icon are static UI.
+        // (Explicit shape classes are always drawn: the author asked for them.)
+        if (!shape && tag === 'svg' && keptStatic(el, true)) return;
+        if (!shape && tag === 'button' && keptStatic(el, hasMeaningfulText(el) || !!el.querySelector('svg, img'))) return;
+        if (BLOCK_TAGS.has(tag) || shape) return painted('b');
         if (cls.contains('sk-line')) return painted('t');
 
         let onlyPhrasing = true;
@@ -168,6 +200,8 @@ function classifyRoot(root: Element, fill: boolean, result: Classification): voi
         }
 
         const text = () => {
+            // Dynamic mode: text that is already there (a label, a legend) is static.
+            if (keptStatic(el, hasMeaningfulText(el))) return;
             painted('t');
             if (out.get(el) === 't') texts.push(el);
         };
@@ -188,7 +222,13 @@ function classifyRoot(root: Element, fill: boolean, result: Classification): voi
     const descend = (el: Element) => {
         for (let node = el.firstChild; node; node = node.nextSibling) {
             if (node.nodeType === 3) {
-                if (node.nodeValue && node.nodeValue.trim()) loose.push(node as Text);
+                if (!node.nodeValue || !node.nodeValue.trim()) continue;
+                // Dynamic mode: static text next to fields (<label>Name <input/></label>) stays visible.
+                if (MEANINGFUL.test(node.nodeValue) && !isDynamicData(el)) {
+                    if (!staticText.includes(el)) staticText.push(el);
+                } else {
+                    loose.push(node as Text);
+                }
             } else if (node.nodeType === 1) {
                 visit(node as Element);
             }
@@ -407,7 +447,7 @@ function isLabelledShape(el: Element): boolean {
 export function decorateSubtrees(
     roots: Element[],
     rules: Array<[selector: string, kind: MarkKind]>,
-    { fill = true }: { fill?: boolean } = {}
+    { fill = true, dynamic = false }: { fill?: boolean; dynamic?: boolean } = {}
 ): () => void {
     if (!roots.length || typeof document === 'undefined') return () => { };
 
@@ -422,7 +462,7 @@ export function decorateSubtrees(
     let kinds = new Map<Element, string>();
 
     const run = () => {
-        const result: Classification = { kinds: new Map(), loose: [] };
+        const result: Classification = { kinds: new Map(), loose: [], statics: [], staticText: [] };
         const next = result.kinds;
         // Switch every root off the CSS fallback first, so a style read below
         // never evaluates the heavier fallback selectors.
@@ -439,8 +479,20 @@ export function decorateSubtrees(
                     if (el === root) break;
                 }
             });
-            classifyRoot(root, fill, result);
+            classifyRoot(root, fill, dynamic, result);
         }
+        // Dynamic mode: static content is shown as it is (keep), and its ancestors keep
+        // their text colour so it stays readable; fields next to static text stay masked.
+        result.statics.forEach((el) => setOnce(el, MARK_ATTR, 'keep'));
+        // Text colour is inherited, so every ancestor up to the root must keep it too.
+        const keepColour = [...result.statics.map((el) => el.parentElement), ...result.staticText];
+        keepColour.forEach((start) => {
+            for (let el = start; el; el = el.parentElement) {
+                if (el.hasAttribute(KEEP_PATH_ATTR)) break;
+                setOnce(el, KEEP_PATH_ATTR, '');
+                if (roots.includes(el)) break;
+            }
+        });
         setLooseText(owner, result.loose);
         kinds.forEach((_, el) => {
             if (!next.has(el)) el.removeAttribute(KIND_ATTR);

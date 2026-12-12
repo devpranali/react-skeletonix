@@ -50,6 +50,14 @@ export interface SkeletonOptions {
     container?: boolean;
     /** Vary the width of text lines, optionally within `[min, max]` percent. */
     randomWidth?: boolean | [number, number];
+    /**
+     * Only draw content that is still waiting for data: text that is already there
+     * (labels, legends, button captions), icons and images with a source stay visible;
+     * empty values, form fields, charts and media without a source become skeleton.
+     * Mark placeholder text with `data-skeleton="dynamic"`. Lists from a render function
+     * are always fully drawn. Default `false`.
+     */
+    dynamic?: boolean;
     /** Show a line for empty text elements (e.g. `<h3>{user?.name}</h3>` before data arrives). Default `true`. */
     fillEmpty?: boolean;
     /** Wrap non-element children in a `display: contents` div. Default `true`. */
@@ -113,6 +121,7 @@ const DEFAULTS = {
     surfaces: 'hidden' as SkeletonSurfaces,
     showWrapper: true,
     fillEmpty: true,
+    dynamic: false,
     stagger: true as boolean | number,
     lazy: false,
 };
@@ -156,6 +165,7 @@ const SkeletonInternal = <T,>(
         randomWidth,
         showWrapper,
         fillEmpty,
+        dynamic,
         stagger,
         lazy,
         excludeSelector,
@@ -255,7 +265,7 @@ const SkeletonInternal = <T,>(
         cleanups.push(decorateSubtrees(allRoots, [
             [validSelector(excludeSelector), 'ignore'],
             [validSelector(keepSelector), 'keep'],
-        ], { fill: fillEmpty }));
+        ], { fill: fillEmpty, dynamic: dynamic && typeof children !== 'function' }));
 
         const first = (roots.current.get(0) ?? anchorRoots.current.get(0)?.[0] ?? null) as HTMLElement | null;
         assignRef(ref, first);
