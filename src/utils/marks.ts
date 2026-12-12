@@ -317,6 +317,61 @@ function surfaceTints(roots: Element[], kinds: Map<Element, string>): Map<Elemen
     return tints;
 }
 
+/* ------------------------------------------------------------------ */
+/* Gaps between touching blocks                                        */
+/*                                                                     */
+/* Blocks that touch (a menu of buttons without margins, stacked       */
+/* inputs) would merge into one big shape. Each touching edge is       */
+/* clipped by a couple of pixels with clip-path, which only changes    */
+/* painting: the element keeps its exact size, so there is no layout   */
+/* shift. Blocks that already have a gap are left alone.               */
+/* ------------------------------------------------------------------ */
+
+const GAP_ATTR = 'data-skx-gap';
+const GAP_KINDS = new Set(['b', 'i', 'e']);
+const GAP = 2; // px clipped from each touching edge (4px visible gap)
+const TOUCH = 2; // px: closer than this counts as touching
+
+function blockGaps(kinds: Map<Element, string>): Map<Element, string> {
+    const blocks = Array.from(kinds).filter(([, kind]) => GAP_KINDS.has(kind)).map(([el]) => el);
+    if (blocks.length < 2) return new Map();
+    const rects = blocks.map((el) => el.getBoundingClientRect());
+    const edges = new Map<Element, { t: number; r: number; b: number; l: number }>();
+    const edge = (el: Element) => {
+        let e = edges.get(el);
+        if (!e) edges.set(el, (e = { t: 0, r: 0, b: 0, l: 0 }));
+        return e;
+    };
+    const overlap = (a0: number, a1: number, b0: number, b1: number) => Math.min(a1, b1) - Math.max(a0, b0);
+
+    // Blocks are in document order, so neighbours are compared pairwise.
+    for (let i = 1; i < blocks.length; i++) {
+        const a = rects[i - 1];
+        const b = rects[i];
+        if (!a.width || !a.height || !b.width || !b.height) continue;
+        const across = overlap(a.left, a.right, b.left, b.right);
+        const along = overlap(a.top, a.bottom, b.top, b.bottom);
+        const below = b.top - a.bottom;
+        const right = b.left - a.right;
+        if (across > Math.min(a.width, b.width) / 2 && below > -TOUCH && below < TOUCH) {
+            edge(blocks[i - 1]).b = Math.min(GAP, a.height * 0.15);
+            edge(blocks[i]).t = Math.min(GAP, b.height * 0.15);
+        } else if (along > Math.min(a.height, b.height) / 2 && right > -TOUCH && right < TOUCH) {
+            edge(blocks[i - 1]).r = Math.min(GAP, a.width * 0.15);
+            edge(blocks[i]).l = Math.min(GAP, b.width * 0.15);
+        }
+    }
+
+    const clips = new Map<Element, string>();
+    edges.forEach(({ t, r, b, l }, el) => {
+        // Keep the element's own corner radius on the clipped shape.
+        const radius = getComputedStyle(el).borderTopLeftRadius || '0';
+        const px = (v: number) => `${+v.toFixed(2)}px`;
+        clips.set(el, `inset(${px(t)} ${px(r)} ${px(b)} ${px(l)} round ${radius})`);
+    });
+    return clips;
+}
+
 /**
  * A round or roughly square box that is much taller than the text inside it,
  * e.g. an avatar with initials or an icon tile with an emoji. Drawn as one
@@ -407,8 +462,23 @@ export function decorateSubtrees(
             style.setProperty('--skx-tint-highlight', tint.highlight);
         });
         tinted = nextTints;
+
+        const nextGaps = blockGaps(next);
+        gapped.forEach((_, el) => {
+            if (!nextGaps.has(el)) clearGap(el);
+        });
+        nextGaps.forEach((clip, el) => {
+            el.setAttribute(GAP_ATTR, '');
+            (el as HTMLElement).style.setProperty('--skx-clip', clip);
+        });
+        gapped = nextGaps;
     };
     let tinted = new Map<Element, unknown>();
+    let gapped = new Map<Element, string>();
+    const clearGap = (el: Element) => {
+        el.removeAttribute(GAP_ATTR);
+        (el as HTMLElement).style.removeProperty('--skx-clip');
+    };
     const clearTint = (el: Element) => {
         const style = (el as HTMLElement).style;
         el.removeAttribute(TINT_ATTR);
@@ -436,6 +506,8 @@ export function decorateSubtrees(
         setLooseText(owner, []);
         tinted.forEach((_, el) => clearTint(el));
         tinted.clear();
+        gapped.forEach((_, el) => clearGap(el));
+        gapped.clear();
         kinds.forEach((_, el) => el.removeAttribute(KIND_ATTR));
         kinds.clear();
         added.forEach(([el, name]) => el.removeAttribute(name));

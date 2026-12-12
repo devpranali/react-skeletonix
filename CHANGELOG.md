@@ -7,6 +7,7 @@
 - **SVG charts keep their shape.** A large SVG (at least 80×60 px with three or more shapes) is drawn as a chart: every bar, line and label keeps its geometry in the skeleton colour and the chart pulses, instead of becoming one block. `fill="none"` lines stay lines. Small icons are still one block; add `data-skeleton="block"` to force a block.
 
 ### Fixed
+- Blocks that touch each other (a menu of buttons without margins, stacked fields) no longer merge into one shape: each touching edge is clipped by 2px, so a small gap shows between them. Painting only: sizes and layout are unchanged. Blocks that already have a gap are not touched.
 - `<progress>` and `<meter>` are fully covered while loading: their native bar, drawn in pseudo-elements above the cover, no longer shows through.
 - A textarea's resize grip no longer shows on top of its skeleton block.
 - The mark of a checked radio or checkbox no longer shows as a dot in the middle of its cover.

@@ -295,6 +295,13 @@ ${BAR_PSEUDOS.map((p) => rule([`[data-skx="c"]${p}`, `${FB}:is(progress, meter)$
 ${rule([`textarea[data-skx="b"]`, `textarea${FB}`], `
     resize: none !important;`)}
 
+/* Blocks that touch a neighbour (data-skx-gap, set by JS) are clipped by a
+   couple of pixels on that side, so they read as separate shapes. Painting
+   only: their size, and the layout, do not change. */
+[data-skx-gap] {
+    clip-path: var(--skx-clip) !important;
+}
+
 /* Charts (large SVGs, data-skx="g"): every shape keeps its geometry, drawn
    in the skeleton colour, and the chart pulses. gf = filled shape,
    gs = stroked line, gb = both. */

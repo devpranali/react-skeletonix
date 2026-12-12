@@ -81,6 +81,17 @@ function App() {
                 </div>
             </Skeleton>
             <Skeleton loading={loading}>
+                <div style={{ width: 200 }}>
+                    <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                        <li><button id="menu-1" style={{ display: 'block', width: '100%', height: 32, margin: 0, borderRadius: 6 }}>Rename</button></li>
+                        <li><button id="menu-2" style={{ display: 'block', width: '100%', height: 32, margin: 0, borderRadius: 6 }}>Duplicate</button></li>
+                        <li><button id="menu-3" style={{ display: 'block', width: '100%', height: 32, margin: 0, borderRadius: 6 }}>Delete</button></li>
+                    </ul>
+                    <button id="spaced-1" style={{ display: 'block', height: 32, marginTop: 12, marginBottom: 12 }}>One</button>
+                    <button id="spaced-2" style={{ display: 'block', height: 32 }}>Two</button>
+                </div>
+            </Skeleton>
+            <Skeleton loading={loading}>
                 <div>
                     <svg id="chart" width="200" height="100" viewBox="0 0 200 100">
                         <rect id="bar" x="10" y="40" width="20" height="60" fill="#6366f1" />
@@ -207,6 +218,12 @@ setTimeout(() => {
     check('chart: bars are filled with the skeleton colour', el('bar').dataset.skx === 'gf' && cs('bar').fill === BASE && cs('bar').visibility === 'visible');
     check('chart: a fill="none" line stays a line', el('trend').dataset.skx === 'gs' && cs('trend').fill === 'none' && cs('trend').stroke === BASE);
     check('chart: a small icon is still one block', el('small-icon').dataset.skx === 'b');
+    const clip = (id: string) => el(id).style.getPropertyValue('--skx-clip');
+    check('gap: touching stacked blocks are clipped apart', el('menu-1').hasAttribute('data-skx-gap') && el('menu-2').hasAttribute('data-skx-gap')
+        && clip('menu-1').startsWith('inset(0px 0px 2px 0px') && clip('menu-2').startsWith('inset(2px 0px 2px 0px') && clip('menu-3').startsWith('inset(2px 0px 0px 0px') && cs('menu-2').clipPath !== 'none', clip('menu-2'));
+    check('gap: the clipped shape keeps the element radius', clip('menu-2').includes('round 6px'), clip('menu-2'));
+    check('gap: blocks that already have a gap are not clipped', !el('spaced-1').hasAttribute('data-skx-gap') && !el('spaced-2').hasAttribute('data-skx-gap'));
+    check('gap: no layout change', el('menu-2').getBoundingClientRect().height === 32);
     check('surfaces works through SkeletonTheme', cs('card-theme').backgroundColor === 'rgb(0, 0, 128)');
     check('image without src: block without broken frame', el('nosrc').dataset.skx === 'i' && cs('nosrc').content.includes('url(') && painted('nosrc'));
     check('image that failed to load: block without broken icon', el('broken').dataset.skx === 'i' && cs('broken').content.includes('url('), String(el('broken').dataset.skx));
