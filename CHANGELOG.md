@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- **`dynamic` option: skeleton only what is waiting for data.** With `dynamic`, text that is already there while loading (form labels, legends, headings, button captions), icons and images with a source stay visible; empty values, form fields, charts and media without a source become skeleton. While loading, data bindings render empty, so this is detected automatically. Mark placeholder text, or text that mixes data with fixed words (`{count} reviews`), with `data-skeleton="dynamic"`. Render-function lists are always fully drawn. Default `false` in 2.x, so existing skeletons do not change; it is planned to become the default in 3.0.
 - **Adaptive colours on visible surfaces.** With `surfaces="visible"`, a card, bubble or panel whose background is coloured (e.g. a blue chat bubble), or so close to the skeleton grey that the blocks disappear, gets its own skeleton colours derived from that background: a darker shade on light surfaces, a lighter one on dark or saturated surfaces. White and dark neutral surfaces keep the configured colours.
 - **SVG charts keep their shape.** A large SVG (at least 80×60 px with three or more shapes) is drawn as a chart: every bar, line and label keeps its geometry in the skeleton colour and the chart pulses, instead of becoming one block. `fill="none"` lines stay lines. Small icons are still one block; add `data-skeleton="block"` to force a block.
 

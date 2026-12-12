@@ -80,6 +80,22 @@ function App() {
                     <div id="surface-grey" style={{ background: 'rgb(241, 241, 241)', padding: 8 }}><p id="surface-grey-p">On light grey</p></div>
                 </div>
             </Skeleton>
+            <Skeleton loading={loading} dynamic>
+                <form id="dyn-form">
+                    <fieldset>
+                        <legend id="dyn-legend">Profile</legend>
+                        <label id="dyn-label">First name <input id="dyn-input" defaultValue="" /></label>
+                        <h3 id="dyn-empty">{''}</h3>
+                        <p id="dyn-placeholder" data-skeleton="dynamic">Placeholder bio text</p>
+                        <span id="dyn-dot" style={{ display: 'inline-block' }}> · </span>
+                        <img id="dyn-img-empty" alt="" style={{ width: 20, height: 20 }} />
+                        <select id="dyn-select"><option>One</option></select>
+                        <button id="dyn-btn" type="button">Save changes</button>
+                    </fieldset>
+                </form>
+            </Skeleton>
+            <Skeleton loading={loading}><div><p id="nodyn-label">First name</p></div></Skeleton>
+            <Skeleton loading={loading} dynamic data={[] as string[]} count={1}>{() => <p id="dyn-row">Row placeholder</p>}</Skeleton>
             <Skeleton loading={loading}>
                 <div style={{ width: 200 }}>
                     <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
@@ -224,6 +240,16 @@ setTimeout(() => {
     check('gap: the clipped shape keeps the element radius', clip('menu-2').includes('round 6px'), clip('menu-2'));
     check('gap: blocks that already have a gap are not clipped', !el('spaced-1').hasAttribute('data-skx-gap') && !el('spaced-2').hasAttribute('data-skx-gap'));
     check('gap: no layout change', el('menu-2').getBoundingClientRect().height === 32);
+    const visibleText = (id: string) => cs(id).color !== T;
+    check('dynamic: static legend stays visible', el('dyn-legend').dataset.skeleton === 'keep' && visibleText('dyn-legend') && !el('dyn-legend').dataset.skx);
+    check('dynamic: static label text visible, its input masked', visibleText('dyn-label') && el('dyn-label').hasAttribute('data-skx-keep-path') && el('dyn-input').dataset.skx === 'b');
+    check('dynamic: empty value becomes a line', el('dyn-empty').dataset.skx === 'f');
+    check('dynamic: data-skeleton="dynamic" placeholder text is drawn', el('dyn-placeholder').dataset.skx === 't' && !visibleText('dyn-placeholder'));
+    check('dynamic: punctuation-only text is not static', el('dyn-dot').dataset.skx === 't');
+    check('dynamic: image without a source and select are drawn', el('dyn-img-empty').dataset.skx === 'i' && el('dyn-select').dataset.skx === 'b');
+    check('dynamic: button with a caption stays visible', el('dyn-btn').dataset.skeleton === 'keep' && visibleText('dyn-btn'));
+    check('dynamic is off by default', el('nodyn-label').dataset.skx === 't' && !visibleText('nodyn-label'));
+    check('dynamic: render-function rows are always drawn', el('dyn-row').dataset.skx === 't');
     check('surfaces works through SkeletonTheme', cs('card-theme').backgroundColor === 'rgb(0, 0, 128)');
     check('image without src: block without broken frame', el('nosrc').dataset.skx === 'i' && cs('nosrc').content.includes('url(') && painted('nosrc'));
     check('image that failed to load: block without broken icon', el('broken').dataset.skx === 'i' && cs('broken').content.includes('url('), String(el('broken').dataset.skx));
