@@ -77,6 +77,8 @@ for (const file of cases) {
         '--headless=new',
         '--disable-gpu',
         '--no-sandbox',
+        // Lets tests read the stylesheet's rules (CSSOM) on file:// pages.
+        '--allow-file-access-from-files',
         '--virtual-time-budget=5000',
         '--window-size=1000,2600',
         '--dump-dom',

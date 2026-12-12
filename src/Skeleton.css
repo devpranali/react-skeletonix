@@ -57,8 +57,28 @@ skx-unite {
     --skx-_anim: skx-blink var(--skx-_duration) steps(1, end) infinite;
 }
 
+/* Visible surfaces with their own colours (data-skx-tint and --skx-tint-*
+   are set by JS from the surface background). The gradients are declared
+   again so they use the surface colours. */
+.skx-loading[data-skx-tint],
+.skx-loading [data-skx-tint] {
+    --skx-_base: var(--skx-tint-base);
+    --skx-_highlight: var(--skx-tint-highlight);
+}
+
+.skx-animate.skx-v-shimmer[data-skx-tint],
+.skx-animate.skx-v-shimmer [data-skx-tint] {
+    --skx-_image: linear-gradient(90deg, var(--skx-_base) 30%, var(--skx-_highlight) 50%, var(--skx-_base) 70%);
+}
+
+.skx-animate.skx-v-wave[data-skx-tint],
+.skx-animate.skx-v-wave [data-skx-tint] {
+    --skx-_image: linear-gradient(110deg, var(--skx-_base) 35%, var(--skx-_highlight) 50%, var(--skx-_base) 65%);
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .skx-loading {
+    .skx-loading,
+    .skx-loading [data-skx-tint] {
         --skx-_anim: none !important;
         --skx-_image: none !important;
     }
@@ -168,8 +188,91 @@ img:is(:not([src]), [src=""]):where(.skx-loading:not([data-skx-ready]), .skx-loa
     outline: calc(100vmax + 2px) solid var(--skx-_base) !important;
     outline-offset: -100vmax !important;
     clip-path: inset(0) !important;
+    /* Checked radios/checkboxes: the outline leaves a pixel at the centre of
+       small controls; draw their mark in the skeleton colour too. */
+    accent-color: var(--skx-_base) !important;
     animation: var(--skx-_anim, none) !important;
     animation-delay: var(--skx-delay, 0s) !important;
+}
+
+/* <progress> and <meter> paint their bar in pseudo-elements above that
+   outline: hide the bar. One rule per pseudo-element, because a browser
+   drops a whole rule that contains a pseudo-element it does not know. */
+[data-skx="c"]::-webkit-progress-bar,
+:where(.skx-loading:not([data-skx-ready]), .skx-loading:not([data-skx-ready]) *):is(progress, meter)::-webkit-progress-bar {
+    visibility: hidden !important;
+}
+
+[data-skx="c"]::-webkit-progress-value,
+:where(.skx-loading:not([data-skx-ready]), .skx-loading:not([data-skx-ready]) *):is(progress, meter)::-webkit-progress-value {
+    visibility: hidden !important;
+}
+
+[data-skx="c"]::-webkit-meter-bar,
+:where(.skx-loading:not([data-skx-ready]), .skx-loading:not([data-skx-ready]) *):is(progress, meter)::-webkit-meter-bar {
+    visibility: hidden !important;
+}
+
+[data-skx="c"]::-webkit-meter-optimum-value,
+:where(.skx-loading:not([data-skx-ready]), .skx-loading:not([data-skx-ready]) *):is(progress, meter)::-webkit-meter-optimum-value {
+    visibility: hidden !important;
+}
+
+[data-skx="c"]::-webkit-meter-suboptimum-value,
+:where(.skx-loading:not([data-skx-ready]), .skx-loading:not([data-skx-ready]) *):is(progress, meter)::-webkit-meter-suboptimum-value {
+    visibility: hidden !important;
+}
+
+[data-skx="c"]::-webkit-meter-even-less-good-value,
+:where(.skx-loading:not([data-skx-ready]), .skx-loading:not([data-skx-ready]) *):is(progress, meter)::-webkit-meter-even-less-good-value {
+    visibility: hidden !important;
+}
+
+[data-skx="c"]::-moz-progress-bar,
+:where(.skx-loading:not([data-skx-ready]), .skx-loading:not([data-skx-ready]) *):is(progress, meter)::-moz-progress-bar {
+    visibility: hidden !important;
+}
+
+[data-skx="c"]::-moz-meter-bar,
+:where(.skx-loading:not([data-skx-ready]), .skx-loading:not([data-skx-ready]) *):is(progress, meter)::-moz-meter-bar {
+    visibility: hidden !important;
+}
+
+/* A textarea's resize grip is painted above its skeleton block. */
+textarea[data-skx="b"],
+textarea:where(.skx-loading:not([data-skx-ready]), .skx-loading:not([data-skx-ready]) *) {
+    resize: none !important;
+}
+
+/* Charts (large SVGs, data-skx="g"): every shape keeps its geometry, drawn
+   in the skeleton colour, and the chart pulses. gf = filled shape,
+   gs = stroked line, gb = both. */
+[data-skx="gf"],
+[data-skx="gs"],
+[data-skx="gb"] {
+    visibility: visible !important;
+}
+
+[data-skx="gf"],
+[data-skx="gb"] {
+    fill: var(--skx-_base) !important;
+}
+
+[data-skx="gs"],
+[data-skx="gb"] {
+    stroke: var(--skx-_base) !important;
+}
+
+.skx-animate:not(.skx-v-none)[data-skx="g"],
+.skx-animate:not(.skx-v-none) [data-skx="g"] {
+    animation: skx-pulse var(--skx-_duration) ease-in-out infinite;
+    animation-delay: var(--skx-delay, 0s);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-skx="g"] {
+        animation: none !important;
+    }
 }
 
 /* Loose text next to block-level children (set by JS with the CSS Custom
@@ -179,8 +282,9 @@ img:is(:not([src]), [src=""]):where(.skx-loading:not([data-skx-ready]), .skx-loa
     color: transparent;
 }
 
-/* Children of a painted block (icons, checkboxes in labels...). */
-[data-skx] > * {
+/* Children of a painted block (icons, checkboxes in labels...). Charts
+   (data-skx="g*") are not painted blocks: their shapes stay visible. */
+[data-skx]:not([data-skx^="g"]) > * {
     visibility: hidden !important;
 }
 
@@ -211,6 +315,9 @@ img:is(:not([src]), [src=""]):where(.skx-loading:not([data-skx-ready]), .skx-loa
     outline: calc(100vmax + 2px) solid var(--skx-_base) !important;
     outline-offset: -100vmax !important;
     clip-path: inset(0) !important;
+    /* Checked radios/checkboxes: the outline leaves a pixel at the centre of
+       small controls; draw their mark in the skeleton colour too. */
+    accent-color: var(--skx-_base) !important;
     animation: var(--skx-_anim, none) !important;
     animation-delay: var(--skx-delay, 0s) !important;
 }

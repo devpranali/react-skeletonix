@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Adaptive colours on visible surfaces.** With `surfaces="visible"`, a card, bubble or panel whose background is coloured (e.g. a blue chat bubble), or so close to the skeleton grey that the blocks disappear, gets its own skeleton colours derived from that background: a darker shade on light surfaces, a lighter one on dark or saturated surfaces. White and dark neutral surfaces keep the configured colours.
+- **SVG charts keep their shape.** A large SVG (at least 80×60 px with three or more shapes) is drawn as a chart: every bar, line and label keeps its geometry in the skeleton colour and the chart pulses, instead of becoming one block. `fill="none"` lines stay lines. Small icons are still one block; add `data-skeleton="block"` to force a block.
+
+### Fixed
+- `<progress>` and `<meter>` are fully covered while loading: their native bar, drawn in pseudo-elements above the cover, no longer shows through.
+- A textarea's resize grip no longer shows on top of its skeleton block.
+- The mark of a checked radio or checkbox no longer shows as a dot in the middle of its cover.
+
 ## 2.1.0 (2026-09-30)
 
 ### Added

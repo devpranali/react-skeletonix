@@ -44,6 +44,8 @@ export function validSelector(selector: string | undefined): string {
 /*   e  empty element (drawn only if it has a size)                    */
 /*   c  covered (canvas, iframe, checkbox...: inset outline)           */
 /*   i  image without pixels (no src / failed): block, no broken frame  */
+/*   g  chart (large SVG): its shapes are drawn in the skeleton colour: */
+/*      gf filled, gs stroked, gb both                                 */
 /* Containers get nothing and are descended into. The stylesheet then  */
 /* only needs cheap attribute rules; its own :has()-based detection is */
 /* a fallback for server-rendered HTML before hydration.               */
@@ -147,6 +149,13 @@ function classifyRoot(root: Element, fill: boolean, result: Classification): voi
             else out.set(el, kind);
         };
 
+        // A chart (large SVG with several shapes) keeps its shapes, drawn in
+        // the skeleton colour, instead of becoming one block.
+        if (tag === 'svg' && !BLOCK_CLASSES.some((c) => cls.contains(c)) && isChart(el)) {
+            out.set(el, 'g');
+            markChartShapes(el, out);
+            return;
+        }
         if (BLOCK_TAGS.has(tag) || BLOCK_CLASSES.some((c) => cls.contains(c))) return painted('b');
         if (cls.contains('sk-line')) return painted('t');
 
@@ -195,6 +204,117 @@ function classifyRoot(root: Element, fill: boolean, result: Classification): voi
     for (const el of texts) {
         if (isLabelledShape(el)) out.set(el, 'b');
     }
+}
+
+const CHART_SHAPES = 'rect, circle, ellipse, path, polygon, polyline, line, text';
+
+/** An SVG big enough not to be an icon, with several shapes: a chart or diagram. */
+function isChart(svg: Element): boolean {
+    const box = svg.getBoundingClientRect();
+    return box.width >= 80 && box.height >= 60 && svg.querySelectorAll(CHART_SHAPES).length >= 3;
+}
+
+/**
+ * Chart shapes keep their geometry: filled shapes are filled with the
+ * skeleton colour (gf), outlines and lines are stroked with it (gs), shapes
+ * with both get both (gb). Read once from the computed fill/stroke, so
+ * `fill="none"` lines are never turned into filled areas.
+ */
+function markChartShapes(svg: Element, out: Map<Element, string>): void {
+    svg.querySelectorAll(CHART_SHAPES).forEach((shape) => {
+        const style = getComputedStyle(shape);
+        const filled = style.fill !== 'none' && shape.localName !== 'line';
+        const stroked = style.stroke !== 'none' && parseFloat(style.strokeWidth) > 0;
+        out.set(shape, filled && stroked ? 'gb' : stroked ? 'gs' : 'gf');
+    });
+}
+
+/* ------------------------------------------------------------------ */
+/* Adaptive colours on visible surfaces                                */
+/*                                                                     */
+/* With surfaces="visible", cards and bubbles keep their background.   */
+/* The default grey looks wrong on a coloured surface (blue bubble)    */
+/* and disappears on one close to it (light grey bubble). Such         */
+/* surfaces get data-skx-tint and their own --skx-tint-base/highlight, */
+/* derived from their background. Neutral surfaces (white or dark      */
+/* cards) keep the configured colours.                                 */
+/* ------------------------------------------------------------------ */
+
+type Rgb = [number, number, number];
+
+function parseRgb(value: string): { rgb: Rgb; alpha: number } | null {
+    const m = value.match(/rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+%?))?\s*\)/);
+    if (!m) return null;
+    const a = m[4] === undefined ? 1 : m[4].endsWith('%') ? parseFloat(m[4]) / 100 : parseFloat(m[4]);
+    return { rgb: [+m[1], +m[2], +m[3]], alpha: a };
+}
+
+const channel = (v: number) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
+const luminance = ([r, g, b]: Rgb) => 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+const contrast = (a: Rgb, b: Rgb) => {
+    const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+    return (x + 0.05) / (y + 0.05);
+};
+const chroma = ([r, g, b]: Rgb) => (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
+const mix = (c: Rgb, to: Rgb, t: number): Rgb => c.map((v, i) => Math.round(v + (to[i] - v) * t)) as Rgb;
+const css = ([r, g, b]: Rgb) => `rgb(${r}, ${g}, ${b})`;
+
+const resolved = new Map<string, Rgb | null>();
+
+/** Resolves any CSS colour (hex, names, hsl…) to rgb by letting the browser compute it. */
+function resolveColor(value: string): Rgb | null {
+    if (!value) return null;
+    if (!resolved.has(value)) resolved.set(value, computeColor(value));
+    return resolved.get(value)!;
+}
+
+function computeColor(value: string): Rgb | null {
+    const direct = parseRgb(value);
+    if (direct) return direct.rgb;
+    const probe = document.createElement('span');
+    probe.style.color = value;
+    if (!probe.style.color) return null;
+    probe.style.display = 'none';
+    document.documentElement.appendChild(probe);
+    const resolved = parseRgb(getComputedStyle(probe).color);
+    probe.remove();
+    return resolved?.rgb ?? null;
+}
+
+/** Skeleton colours for a surface, or null when the configured ones already fit. */
+function tintFor(bg: Rgb, base: Rgb | null): { base: string; highlight: string } | null {
+    const coloured = chroma(bg) > 0.1;
+    const invisible = base !== null && contrast(bg, base) < 1.08;
+    if (!coloured && !invisible) return null;
+    // Light surfaces get a slightly darker shade, dark or saturated ones a lighter one.
+    if (luminance(bg) > 0.45) return { base: css(mix(bg, [0, 0, 0], 0.08)), highlight: css(mix(bg, [255, 255, 255], 0.35)) };
+    return { base: css(mix(bg, [255, 255, 255], 0.2)), highlight: css(mix(bg, [255, 255, 255], 0.34)) };
+}
+
+const TINT_ATTR = 'data-skx-tint';
+
+/** Finds the surfaces that need their own colours, below roots with visible surfaces. */
+function surfaceTints(roots: Element[], kinds: Map<Element, string>): Map<Element, { base: string; highlight: string }> {
+    const tints = new Map<Element, { base: string; highlight: string }>();
+    for (const root of roots) {
+        if (!root.closest('.skx-surfaces-visible')) continue;
+        const base = resolveColor(getComputedStyle(root).getPropertyValue('--skx-_base').trim());
+        const visit = (el: Element) => {
+            // Painted elements, kept and ignored content are not surfaces.
+            if (kinds.has(el) || el.matches(KEEP_SELECTOR) || el.getAttribute(MARK_ATTR)) return;
+            const bg = parseRgb(getComputedStyle(el).backgroundColor);
+            if (bg && bg.alpha > 0.5) {
+                const tint = tintFor(bg.rgb, base);
+                if (tint) tints.set(el, tint);
+            }
+            for (const child of Array.from(el.children)) visit(child);
+        };
+        visit(root);
+    }
+    return tints;
 }
 
 /**
@@ -274,6 +394,26 @@ export function decorateSubtrees(
             if (el.getAttribute(KIND_ATTR) !== kind) el.setAttribute(KIND_ATTR, kind);
         });
         kinds = next;
+
+        // After classification, so painted elements are known (they are not surfaces).
+        const nextTints = surfaceTints(roots, next);
+        tinted.forEach((_, el) => {
+            if (!nextTints.has(el)) clearTint(el);
+        });
+        nextTints.forEach((tint, el) => {
+            const style = (el as HTMLElement).style;
+            el.setAttribute(TINT_ATTR, '');
+            style.setProperty('--skx-tint-base', tint.base);
+            style.setProperty('--skx-tint-highlight', tint.highlight);
+        });
+        tinted = nextTints;
+    };
+    let tinted = new Map<Element, unknown>();
+    const clearTint = (el: Element) => {
+        const style = (el as HTMLElement).style;
+        el.removeAttribute(TINT_ATTR);
+        style.removeProperty('--skx-tint-base');
+        style.removeProperty('--skx-tint-highlight');
     };
 
     run();
@@ -294,6 +434,8 @@ export function decorateSubtrees(
         observer?.disconnect();
         roots.forEach((root) => root.removeEventListener('error', onError, true));
         setLooseText(owner, []);
+        tinted.forEach((_, el) => clearTint(el));
+        tinted.clear();
         kinds.forEach((_, el) => el.removeAttribute(KIND_ATTR));
         kinds.clear();
         added.forEach(([el, name]) => el.removeAttribute(name));

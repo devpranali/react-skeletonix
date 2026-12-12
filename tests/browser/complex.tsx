@@ -54,7 +54,7 @@ function App() {
             <Skeleton loading={loading} fillEmpty={false}><div><h3 id="nofill-h3"></h3></div></Skeleton>
             <Skeleton loading={loading}><div><p id="multi" style={{ width: 200 }}>Line one of a long paragraph that wraps onto several lines for sure.</p></div></Skeleton>
             <Skeleton loading={loading}><div><canvas id="canvas" width="100" height="40" /><iframe id="iframe" title="f" style={{ width: 100, height: 40, border: 0 }} /></div></Skeleton>
-            <Skeleton loading={loading}><div><input id="cb" type="checkbox" defaultChecked /><input id="range" type="range" /><progress id="progress" value={40} max={100} /></div></Skeleton>
+            <Skeleton loading={loading}><div><input id="cb" type="checkbox" defaultChecked /><input id="range" type="range" /><progress id="progress" value={40} max={100} /><meter id="meter" value={0.4} min={0} max={1} /><input id="radio" type="radio" defaultChecked /><textarea id="textarea" defaultValue="Notes" /></div></Skeleton>
             <Skeleton loading={loading}><div><label id="label"><input id="label-cb" type="checkbox" /> Remember me</label></div></Skeleton>
             <Skeleton loading={loading}><div><label id="field" style={{ display: 'flex', flexDirection: 'column' }}>Display name <input id="field-input" /></label></div></Skeleton>
             <Skeleton loading={loading}><div><video id="video" width="120" height="60" controls /></div></Skeleton>
@@ -74,6 +74,23 @@ function App() {
                 </Skeleton>
             ))}
             <SkeletonTheme surfaces="visible"><Skeleton loading={loading}><div id="card-theme" style={{ background: 'rgb(0, 0, 128)' }}><p>Themed</p></div></Skeleton></SkeletonTheme>
+            <Skeleton loading={loading} surfaces="visible">
+                <div id="surface-white" style={{ background: 'rgb(255, 255, 255)', padding: 8 }}>
+                    <p id="surface-white-p">On white</p>
+                    <div id="surface-grey" style={{ background: 'rgb(241, 241, 241)', padding: 8 }}><p id="surface-grey-p">On light grey</p></div>
+                </div>
+            </Skeleton>
+            <Skeleton loading={loading}>
+                <div>
+                    <svg id="chart" width="200" height="100" viewBox="0 0 200 100">
+                        <rect id="bar" x="10" y="40" width="20" height="60" fill="#6366f1" />
+                        <rect x="40" y="20" width="20" height="80" fill="#6366f1" />
+                        <rect x="70" y="60" width="20" height="40" fill="#6366f1" />
+                        <polyline id="trend" points="0,90 100,30 200,50" fill="none" stroke="#f43f5e" strokeWidth="2" />
+                    </svg>
+                    <svg id="small-icon" width="16" height="16" viewBox="0 0 16 16"><rect width="8" height="8" /><rect x="8" width="8" height="8" /><circle cx="4" cy="12" r="3" /></svg>
+                </div>
+            </Skeleton>
             <Skeleton loading={loading}><table><tbody><tr><td id="padded-td" style={{ padding: 16 }}>Padded cell</td></tr></tbody></table></Skeleton>
             <Skeleton loading={loading}><div><img id="nosrc" alt="" style={{ width: 40, height: 40, borderRadius: '50%' }} /><img id="broken" alt="broken" src="does-not-exist.png" style={{ width: 40, height: 40 }} /></div></Skeleton>
             <Skeleton loading={loading}><div><label id="lbl-switch" style={{ display: 'flex', justifyContent: 'space-between' }}><span>Notifications</span><span id="sw" className="sk-pill" style={{ display: 'inline-block', width: 44, height: 24 }}><input type="checkbox" style={{ position: 'absolute', opacity: 0 }} /></span></label></div></Skeleton>
@@ -135,6 +152,33 @@ setTimeout(() => {
     check('checkbox covered', covered('cb'));
     check('range covered', covered('range'));
     check('progress covered', covered('progress'));
+    check('meter covered', covered('meter'));
+    // The bar is painted in pseudo-elements above the cover outline, so it must be hidden too.
+    // getComputedStyle() cannot read vendor pseudo-elements, so look for a loaded rule that
+    // hides `pseudo` and whose selector (without the pseudo) matches the element.
+    const splitSelectors = (list: string) => {
+        const parts: string[] = [];
+        let depth = 0, start = 0;
+        for (let i = 0; i < list.length; i++) {
+            if (list[i] === '(') depth++;
+            else if (list[i] === ')') depth--;
+            else if (list[i] === ',' && depth === 0) { parts.push(list.slice(start, i).trim()); start = i + 1; }
+        }
+        return [...parts, list.slice(start).trim()];
+    };
+    const rulesOf = (sheet: CSSStyleSheet) => {
+        try { return Array.from(sheet.cssRules); } catch { return []; } // unreadable (e.g. cross-origin) sheet
+    };
+    const matches = (id: string, selector: string) => {
+        try { return el(id).matches(selector); } catch { return false; }
+    };
+    const barHidden = (id: string, pseudo: string) => Array.from(document.styleSheets).some((sheet) =>
+        rulesOf(sheet).some((r) => r instanceof CSSStyleRule && r.style.visibility === 'hidden'
+            && splitSelectors(r.selectorText).some((s) => s.endsWith(pseudo) && matches(id, s.slice(0, -pseudo.length)))));
+    check('progress bar hidden', barHidden('progress', '::-webkit-progress-value') && barHidden('progress', '::-webkit-progress-bar'));
+    check('meter bar hidden', barHidden('meter', '::-webkit-meter-optimum-value') && barHidden('meter', '::-webkit-meter-bar'));
+    check('checked radio mark drawn in the skeleton colour', covered('radio') && cs('radio').accentColor === BASE);
+    check('textarea is a block without a resize grip', el('textarea').dataset.skx === 'b' && cs('textarea').resize === 'none');
     const hl = (CSS as any).highlights?.get('skx-text');
     const highlighted = (id: string) => !!hl && Array.from(hl as Set<Range>).some((r) => el(id).contains(r.startContainer));
     check('checkbox in a label is its own block', covered('label-cb') && !painted('label'));
@@ -151,8 +195,18 @@ setTimeout(() => {
     check('surfaces="hidden": card background and border hidden', cs('card-hidden').backgroundColor === T && cs('card-hidden').borderTopColor === T);
     check('surfaces="outlined": card border kept, background hidden', cs('card-outlined').borderTopColor === 'rgb(255, 0, 0)' && cs('card-outlined').backgroundColor === T && cs('card-outlined').boxShadow === 'none');
     check('surfaces="visible": card background, border and shadow kept', cs('card-visible').backgroundColor === 'rgb(0, 0, 128)' && cs('card-visible').borderTopColor === 'rgb(255, 0, 0)' && cs('card-visible').boxShadow !== 'none');
-    check('surfaces: content inside is still a skeleton', painted('card-visible-p') && painted('card-outlined-p') && cs('card-visible-p').color === T);
-    check('surfaces: painted blocks lose their own border', painted('card-visible-btn') && cs('card-visible-btn').borderTopColor === T && cs('card-outlined-btn').borderTopColor === T);
+    // A visible navy card is a coloured surface: its content uses a lighter navy, not grey.
+    const NAVY_TINT = 'rgb(51, 51, 153)';
+    check('surfaces: content inside is still a skeleton', cs('card-visible-p').backgroundColor === NAVY_TINT && painted('card-outlined-p') && cs('card-visible-p').color === T);
+    check('surfaces: painted blocks lose their own border', cs('card-visible-btn').backgroundColor === NAVY_TINT && cs('card-visible-btn').borderTopColor === T && cs('card-outlined-btn').borderTopColor === T);
+    check('tint: coloured visible surface gets its own skeleton colour', el('card-visible').hasAttribute('data-skx-tint'));
+    check('tint: outlined/hidden surfaces are not tinted', !el('card-outlined').hasAttribute('data-skx-tint') && !el('card-hidden').hasAttribute('data-skx-tint'));
+    check('tint: white surface keeps the default colour', !el('surface-white').hasAttribute('data-skx-tint') && painted('surface-white-p'));
+    check('tint: light grey surface (default grey invisible on it) gets a darker shade', el('surface-grey').hasAttribute('data-skx-tint') && cs('surface-grey-p').backgroundColor === 'rgb(222, 222, 222)');
+    check('chart: large SVG keeps its shapes', el('chart').dataset.skx === 'g' && cs('chart').backgroundColor !== BASE);
+    check('chart: bars are filled with the skeleton colour', el('bar').dataset.skx === 'gf' && cs('bar').fill === BASE && cs('bar').visibility === 'visible');
+    check('chart: a fill="none" line stays a line', el('trend').dataset.skx === 'gs' && cs('trend').fill === 'none' && cs('trend').stroke === BASE);
+    check('chart: a small icon is still one block', el('small-icon').dataset.skx === 'b');
     check('surfaces works through SkeletonTheme', cs('card-theme').backgroundColor === 'rgb(0, 0, 128)');
     check('image without src: block without broken frame', el('nosrc').dataset.skx === 'i' && cs('nosrc').content.includes('url(') && painted('nosrc'));
     check('image that failed to load: block without broken icon', el('broken').dataset.skx === 'i' && cs('broken').content.includes('url('), String(el('broken').dataset.skx));
