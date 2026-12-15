@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](https://opensource.org/licenses/MIT)
 [![Bundle Size](https://img.shields.io/bundlephobia/minzip/react-skeletonix?style=flat-square)](https://bundlephobia.com/package/react-skeletonix)
 
-**[👉 Full Documentation & Live Demo](https://doc.react-skeletonix.devpranali.com/)**
+**[👉 Full Documentation & Live Demo](https://docs.skeletonix.devpranali.com/)**
 
 **Wrap any component and get its skeleton automatically.** `react-skeletonix` masks your *real* UI while it loads: text becomes grey lines, images, buttons and inputs become blocks, and the layout stays exactly the same. No separate skeleton components to design or keep in sync.
 
