@@ -1,6 +1,6 @@
 {
   "name": "react-skeletonix",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "Automatic React skeleton loader and skeleton generator. Wrap any component and get a loading skeleton of its real layout: zero-config, shimmer, pulse and wave animations, TypeScript, SSR and Next.js ready.",
   "type": "module",
   "main": "./dist/react-skeletonix.cjs",
@@ -100,7 +100,7 @@
     "type": "git",
     "url": "git+https://github.com/devpranali/react-skeletonix.git"
   },
-  "homepage": "https://docs.skeletonix.devpranali.com/",
+  "homepage": "https://docs.skeletonix.devpranali.com/react",
   "bugs": {
     "url": "https://github.com/devpranali/react-skeletonix/issues"
   },
