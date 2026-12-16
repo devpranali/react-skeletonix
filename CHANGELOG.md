@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 2.2.1 (2026-12-17)
+
+### Fixed
+- Documentation links (README and package homepage) open the React docs, https://docs.skeletonix.devpranali.com/react.
+
+## 2.2.0 (2026-12-15)
 
 ### Added
 - **`dynamic` option: skeleton only what is waiting for data.** With `dynamic`, text that is already there while loading (form labels, legends, headings, button captions), icons and images with a source stay visible; empty values, form fields, charts and media without a source become skeleton. While loading, data bindings render empty, so this is detected automatically. Mark placeholder text, or text that mixes data with fixed words (`{count} reviews`), with `data-skeleton="dynamic"`. Render-function lists are always fully drawn. Default `false` in 2.x, so existing skeletons do not change; it is planned to become the default in 3.0.

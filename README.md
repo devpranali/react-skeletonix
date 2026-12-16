@@ -1,13 +1,13 @@
-# react-skeletonix
+# react-skeletonix — Automatic React Skeleton Generator & Loader
 
 [![npm version](https://img.shields.io/npm/v/react-skeletonix.svg?style=flat-square)](https://www.npmjs.com/package/react-skeletonix)
 [![npm downloads](https://img.shields.io/npm/dm/react-skeletonix.svg?style=flat-square)](https://www.npmjs.com/package/react-skeletonix)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](https://opensource.org/licenses/MIT)
 [![Bundle Size](https://img.shields.io/bundlephobia/minzip/react-skeletonix?style=flat-square)](https://bundlephobia.com/package/react-skeletonix)
 
-**[👉 Full Documentation & Live Demo](https://doc.react-skeletonix.devpranali.com/)**
+**[👉 Full Documentation, Generator & Live Demo](https://docs.skeletonix.devpranali.com/react)**
 
-**Wrap any component and get its skeleton automatically.** `react-skeletonix` masks your *real* UI while it loads: text becomes grey lines, images, buttons and inputs become blocks, and the layout stays exactly the same. No separate skeleton components to design or keep in sync.
+**The automatic skeleton generator for React: wrap any component and get its loading skeleton automatically.** `react-skeletonix` masks your *real* UI while it loads: text becomes grey lines, images, buttons and inputs become blocks, and the layout stays exactly the same. Zero configuration, no separate skeleton components to design or keep in sync.
 
 - 🧠 **Automatic**: works on plain HTML, your own components, class components, `memo`, `forwardRef` and third-party components
 - 🧩 **Built for complex UIs**: paragraphs become separate lines, empty fields still show a line, mixed text + icons, tables, forms, charts (SVG and canvas), iframes, portals and nested skeletons
